@@ -2197,12 +2197,16 @@ function validarCFOP(item, modelo, mensagens, cUF = '') {
                     fone: enderEmit ? getTextoElemento(enderEmit, 'fone') : '',
                     CEP: enderEmit ? getTextoElemento(enderEmit, 'CEP') : '',
                     UF: enderEmit ? getTextoElemento(enderEmit, 'UF') : '',
+                    cMun: enderEmit ? getTextoElemento(enderEmit, 'cMun') : '',
                     xMun: enderEmit ? getTextoElemento(enderEmit, 'xMun') : '',
-                    xLgr: enderEmit ? getTextoElemento(enderEmit, 'xLgr') : ''
+                    xLgr: enderEmit ? getTextoElemento(enderEmit, 'xLgr') : '',
+                    nro: enderEmit ? getTextoElemento(enderEmit, 'nro') : '',
+                    xBairro: enderEmit ? getTextoElemento(enderEmit, 'xBairro') : ''
                 },
                 dest: dest ? {
                     CEP: enderDest ? getTextoElemento(enderDest, 'CEP') : '',
                     UF: enderDest ? getTextoElemento(enderDest, 'UF') : '',
+                    cMun: enderDest ? getTextoElemento(enderDest, 'cMun') : '',
                     fone: enderDest ? getTextoElemento(enderDest, 'fone') : '',
                     xMun: enderDest ? getTextoElemento(enderDest, 'xMun') : '',
                     xLgr: enderDest ? getTextoElemento(enderDest, 'xLgr') : '',
@@ -4085,231 +4089,363 @@ function validarCFOP(item, modelo, mensagens, cUF = '') {
  * @param {string} nro - número da residencia do XML
  * @returns {Promise<Array>} Lista de erros encontrados
  */
-async function validarCEP(cep, tipo, ufXML, xMunXML, xLgrXML, xBairroXML, nro) {
+async function validarCEP(cep, tipo, ufXML, cMunXML, xMunXML, xLgrXML, xBairroXML, nro) {
     const erros = [];
-    
-    // Helper local para normalização caso a função normalizarTexto não exista no escopo
-    const norm = (txt) => {
-        if (typeof normalizarTexto === 'function') {
-            return normalizarTexto(txt || '');
-        }
-        return (txt || '')
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .trim()
-            .toLowerCase();
+
+    const norm = (txt) => String(txt || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const somenteDigitos = (v) => String(v || '').replace(/\D/g, '');
+    const cepLimpo = somenteDigitos(cep);
+    const cMunLimpo = somenteDigitos(cMunXML);
+    const uf = norm(ufXML);
+    const mun = norm(xMunXML);
+    const logradouro = norm(xLgrXML);
+    const bairro = norm(xBairroXML);
+    const numero = parseInt(somenteDigitos(nro), 10);
+    const temNumero = Number.isFinite(numero);
+
+    const MAPA_UF_IBGE = {
+        RO:'11', AC:'12', AM:'13', RR:'14', PA:'15', AP:'16', TO:'17',
+        MA:'21', PI:'22', CE:'23', RN:'24', PB:'25', PE:'26', AL:'27', SE:'28', BA:'29',
+        MG:'31', ES:'32', RJ:'33', SP:'35', PR:'41', SC:'42', RS:'43',
+        MS:'50', MT:'51', GO:'52', DF:'53'
     };
 
-    // Helper inteligente para extrair o núcleo do nome da rua (ignorando AV, RUA, DR, etc)
-    const extrairPalavrasChave = (txt) => {
-        let t = norm(txt);
-        // Corta números/complementos após vírgula ou palavras de corte
-        t = t.split(/,|\b(?:nº|no|num|número|ap|apt|apto|bloco|lote|quadra|km)\b/i)[0];
-        // Remove prefixos e títulos comuns
-        t = t.replace(/\b(rua|r|avenida|av|alameda|al|praca|praca|pça|paca|travessa|tv|rodovia|rod|estrada|est|doutor|dr|professor|prof|presidente|pres|senador|sen|coronel|cel|santo|santa|st|sta)\b/g, ' ');
-        // Remove caracteres especiais mantendo apenas letras e números
-        t = t.replace(/[^a-z0-9\s]/g, ' ');
-        // Filtra conectivos e palavras curtas
-        const stopWords = new Set(['de', 'do', 'da', 'dos', 'das', 'e']);
-        return t.split(/\s+/).filter(w => w.length > 0 && !stopWords.has(w));
+    const adicionar = ({erro, mensagem, tipoMsg='error', classificacao='erro_endereco_confirmado', campos=[]}) => {
+        erros.push({
+            tipo: tipoMsg,
+            erro,
+            mensagem,
+            desc: mensagem.replace(/<[^>]*>/g, ''),
+            classificacao,
+            rejeicao: '',
+            campos,
+            item: null
+        });
     };
 
-    // 1. Sanitiza o CEP (garante string e remove caracteres não numéricos)
-    const cepLimpo = (cep || '').replace(/\D/g, '');
-    const cepValido = cepLimpo.length === 8;
-
-    // 2. Valida preenchimento das demais tags de endereço
-    if (!ufXML) {
-        erros.push({
-            erro: 'UF Ausente',
-            mensagem: `A UF (<UF>) do ${tipo} está em branco ou não foi informada no XML.`,
-            item: null
+    // ============================================================
+    // ETAPA 1 — VALIDAÇÃO LOCAL DETERMINÍSTICA (SEM INTERNET)
+    // ============================================================
+    // No leiaute NF-e/NFC-e, quando CEP é informado ele é numérico com 8 posições.
+    if (cepLimpo && cepLimpo.length !== 8) {
+        adicionar({
+            erro: 'CEP_TAMANHO_INVALIDO',
+            mensagem: `CEP do ${tipo} inválido: "${cep || ''}" possui ${cepLimpo.length} dígito(s). Quando informado no XML, o CEP deve possuir exatamente 8 dígitos, preservando zeros à esquerda.`,
+            classificacao: 'erro_schema',
+            campos: ['CEP']
         });
     }
 
-    if (!xMunXML) {
-        erros.push({
-            erro: 'Município Ausente',
-            mensagem: `O município (<xMun>) do ${tipo} está em branco ou não foi informado no XML.`,
-            item: null
+    if (uf && !/^[A-Z]{2}$/.test(uf)) {
+        adicionar({
+            erro: 'UF_ENDERECO_INVALIDA',
+            mensagem: `UF do ${tipo} inválida: "${ufXML || ''}". A UF deve possuir 2 letras.`,
+            classificacao: 'erro_schema',
+            campos: ['UF']
         });
     }
 
-    if (!xLgrXML) {
-        erros.push({
-            erro: 'Logradouro Ausente',
-            mensagem: `O logradouro (<xLgr>) do ${tipo} está em branco ou não foi informado no XML.`,
-            item: null
+    if (cMunLimpo && cMunLimpo.length !== 7) {
+        adicionar({
+            erro: 'CMUN_TAMANHO_INVALIDO',
+            mensagem: `Código do município (cMun) do ${tipo} inválido: "${cMunXML || ''}". O código IBGE deve possuir 7 dígitos.`,
+            classificacao: 'erro_schema',
+            campos: ['cMun']
         });
     }
 
-    try {
-        // 3. Se o CEP tem 8 dígitos, tenta buscar CEP -> Endereço
-        if (cepValido) {
-            const responseCEP = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
-            const dataCEP = await responseCEP.json();
-            
-            // Se o CEP EXISTE na base oficial do ViaCEP
-            if (!dataCEP.erro) {
-                const enderecoCorreto = `${dataCEP.logradouro}${dataCEP.bairro ? ', ' + dataCEP.bairro : ''}${dataCEP.localidade ? ', ' + dataCEP.localidade : ''} - ${dataCEP.uf}, CEP: ${dataCEP.cep}`;
-                
-                // Compara UF
-                const ufXMLLimpo = norm(ufXML);
-                const ufAPILimpo = norm(dataCEP.uf);
-                if (ufXMLLimpo && ufAPILimpo && ufXMLLimpo !== ufAPILimpo) {
-                    erros.push({
-                        erro: 'Divergência de UF',
-                        mensagem: `UF do ${tipo} incorreta ("${ufXML}"). Endereço correto pelo CEP: <h4>${enderecoCorreto}</h4>`,
-                        item: null
-                    });
-                }
-                
-                // Compara Município
-                const xMunXMLLimpo = norm(xMunXML);
-                const xMunAPILimpo = norm(dataCEP.localidade);
-                if (xMunXMLLimpo && xMunAPILimpo && xMunXMLLimpo !== xMunAPILimpo) {
-                    erros.push({
-                        erro: 'Divergência de Município',
-                        mensagem: `Município do ${tipo} incorreto ("${xMunXML}"). Endereço correto pelo CEP: <h4>${enderecoCorreto}</h4>`,
-                        item: null
-                    });
-                }
-                
-                // Compara Logradouro de forma inteligente (palavras-chave)
-                if (dataCEP.logradouro) {
-                    const palavrasXML = extrairPalavrasChave(xLgrXML);
-                    const palavrasAPI = extrairPalavrasChave(dataCEP.logradouro);
+    // O prefixo de cMun deve corresponder ao código IBGE da UF.
+    const prefixoUF = MAPA_UF_IBGE[uf];
+    if (prefixoUF && cMunLimpo.length === 7 && !cMunLimpo.startsWith(prefixoUF)) {
+        adicionar({
+            erro: 'CMUN_UF_INCOMPATIVEL',
+            mensagem: `Código do município do ${tipo} (${cMunLimpo}) não corresponde à UF ${uf}. Para ${uf}, o código IBGE do município deve iniciar por ${prefixoUF}.`,
+            classificacao: 'erro_endereco_confirmado',
+            campos: ['cMun', 'UF']
+        });
+    }
 
-                    if (palavrasXML.length > 0 && palavrasAPI.length > 0) {
-                        const temCoincidencia = palavrasXML.some(pXML => 
-                            palavrasAPI.some(pAPI => pXML.includes(pAPI) || pAPI.includes(pXML))
-                        );
+    // Se existe enderDest/enderEmit, campos essenciais não podem ficar vazios.
+    if (!uf) adicionar({
+        erro: 'UF_ENDERECO_AUSENTE',
+        mensagem: `UF do ${tipo} não foi informada no endereço.`,
+        classificacao: 'erro_schema',
+        campos: ['UF']
+    });
+    if (!mun) adicionar({
+        erro: 'MUNICIPIO_ENDERECO_AUSENTE',
+        mensagem: `Município (xMun) do ${tipo} não foi informado no endereço.`,
+        classificacao: 'erro_schema',
+        campos: ['xMun']
+    });
+    if (!logradouro) adicionar({
+        erro: 'LOGRADOURO_ENDERECO_AUSENTE',
+        mensagem: `Logradouro (xLgr) do ${tipo} não foi informado no endereço.`,
+        classificacao: 'erro_schema',
+        campos: ['xLgr']
+    });
 
-                        if (!temCoincidencia) {
-                            erros.push({
-                                erro: 'Divergência entre CEP e Endereço',
-                                mensagem: `Endereço do ${tipo} ("${xLgrXML}") diverge do cadastrado no CEP. Endereço correto pelo CEP: <h4>${enderecoCorreto}</h4>`,
-                                item: null
-                            });
-                        }
-                    }
-                }
-                
-                return erros;
+    // ============================================================
+    // HELPERS DE CONSULTA EXTERNA
+    // ============================================================
+    const fetchComTimeout = async (url, timeoutMs=5500) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            const resp = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+            return resp;
+        } finally {
+            clearTimeout(timer);
+        }
+    };
+
+    const normalizarRegistro = (d, origem) => ({
+        cep: somenteDigitos(d.cep || ''),
+        uf: norm(d.uf || d.state || ''),
+        municipio: norm(d.localidade || d.city || ''),
+        bairro: norm(d.bairro || d.neighborhood || ''),
+        logradouro: norm(d.logradouro || d.street || ''),
+        complemento: norm(d.complemento || ''),
+        ibge: somenteDigitos(d.ibge || d.city_ibge || ''),
+        origem
+    });
+
+    const consultarCEPDireto = async (cep8) => {
+        let naoEncontradoConfirmado = 0;
+        let provedoresRespondidos = 0;
+
+        // ViaCEP
+        try {
+            const r = await fetchComTimeout(`https://viacep.com.br/ws/${cep8}/json/`);
+            if (r.ok) {
+                provedoresRespondidos++;
+                const d = await r.json();
+                if (d && !d.erro && d.cep) return { status:'ok', dado:normalizarRegistro(d, 'ViaCEP') };
+                if (d && d.erro) naoEncontradoConfirmado++;
             }
+        } catch (e) {
+            log(`ViaCEP indisponível para ${tipo}: ${e.message}`);
         }
 
-        // 4. Se CEP é inválido, em branco, OU INEXISTENTE no ViaCEP (dataCEP.erro === true):
-        // Executa a busca reversa por Endereço -> CEP
-        if (ufXML && xMunXML && xLgrXML) {
-            
-            // Helper para fazer a chamada na API
-            const buscarPorEndereco = async (logradouroTexto) => {
-                const ufCod = encodeURIComponent(ufXML.trim());
-                const munCod = encodeURIComponent(xMunXML.trim());
-                const lgrCod = encodeURIComponent(logradouroTexto.trim());
-                
-                const resp = await fetch(`https://viacep.com.br/ws/${ufCod}/${munCod}/${lgrCod}/json/`);
-                if (!resp.ok) return [];
-                const data = await resp.json();
-                return Array.isArray(data) ? data : [];
-            };
+        // BrasilAPI como fallback independente para CEP válido.
+        try {
+            const r = await fetchComTimeout(`https://brasilapi.com.br/api/cep/v2/${cep8}`);
+            if (r.ok) {
+                provedoresRespondidos++;
+                const d = await r.json();
+                if (d && d.cep) return { status:'ok', dado:normalizarRegistro(d, 'BrasilAPI') };
+            } else if (r.status === 404) {
+                provedoresRespondidos++;
+                naoEncontradoConfirmado++;
+            }
+        } catch (e) {
+            log(`BrasilAPI indisponível para ${tipo}: ${e.message}`);
+        }
 
-            // Isola o nome da rua cortando em vírgulas ou termos de número/complemento
-            let ruaPura = xLgrXML
-                .split(/,|\b(?:nº|no|num|número|ap|apt|apto|bloco|lote|quadra|km)\b/i)[0]
-                .replace(/[-–—]/g, ' ')
-                .trim();
+        if (provedoresRespondidos >= 2 && naoEncontradoConfirmado >= 2) {
+            return { status:'inexistente_confirmado', dado:null };
+        }
+        if (provedoresRespondidos >= 1 && naoEncontradoConfirmado >= 1) {
+            return { status:'nao_localizado', dado:null };
+        }
+        return { status:'indisponivel', dado:null };
+    };
 
-            // Remove prefixos (AV, RUA, ALAMEDA) para o ViaCEP não retornar lista vazia []
-            let ruaSemPrefixo = ruaPura
-                .replace(/^(rua|r\.|avenida|av\.|alameda|al\.|praça|praca|pça|travessa|tv\.|rodovia|rod\.)\s+/i, '')
-                .replace(/[^a-zA-Z0-9\s]/g, '')
-                .trim();
+    const palavrasLogradouro = (v) => {
+        let s = norm(v)
+            .replace(/\b(RUA|R|AVENIDA|AV|ALAMEDA|AL|PRACA|PCA|TRAVESSA|TV|RODOVIA|ROD|ESTRADA|EST|DOUTOR|DR|PROFESSOR|PROF|PRESIDENTE|PRES|SENADOR|SEN|CORONEL|CEL)\b/g, ' ')
+            .replace(/\b(DE|DO|DA|DOS|DAS|E)\b/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        return s.split(' ').filter(w => w.length >= 2);
+    };
 
-            let resultados = [];
+    const similaridadeLogradouro = (a, b) => {
+        const A = palavrasLogradouro(a);
+        const B = palavrasLogradouro(b);
+        if (!A.length || !B.length) return null;
+        let inter = 0;
+        for (const x of A) if (B.some(y => x === y || x.includes(y) || y.includes(x))) inter++;
+        return inter / Math.max(A.length, B.length);
+    };
 
-            // 1ª Tentativa: Busca sem prefixos (ex: "JACUTINGA")
-            if (ruaSemPrefixo.length >= 3) {
-                resultados = await buscarPorEndereco(ruaSemPrefixo);
+    const bairroEhPlaceholder = (v) => {
+        const b = norm(v);
+        return !b || ['BAIRRO','SEM BAIRRO','NAO INFORMADO','NAO SE APLICA','SEM DESCRICAO'].includes(b);
+    };
+
+    // Interpreta complementos comuns do ViaCEP para selecionar CEP correto por número.
+    // Ex.: "ATÉ 428/429" ou "DE 430/431 AO FIM".
+    const pontuarFaixaNumero = (complemento, n) => {
+        if (!Number.isFinite(n)) return 0;
+        const c = norm(complemento);
+        if (!c) return 0;
+        let score = 0;
+
+        let m = c.match(/ATE\s+(\d+)(?:\/(\d+))?/);
+        if (m) {
+            const limite = Math.max(parseInt(m[1],10), parseInt(m[2] || m[1],10));
+            score += n <= limite ? 8 : -8;
+        }
+
+        m = c.match(/DE\s+(\d+)(?:\/(\d+))?\s+AO\s+FIM/);
+        if (m) {
+            const inicio = Math.min(parseInt(m[1],10), parseInt(m[2] || m[1],10));
+            score += n >= inicio ? 8 : -8;
+        }
+
+        m = c.match(/DE\s+(\d+)\s+A\s+(\d+)/);
+        if (m) {
+            const ini = parseInt(m[1],10), fim = parseInt(m[2],10);
+            score += (n >= ini && n <= fim) ? 8 : -8;
+        }
+
+        if (/LADO\s+PAR/.test(c)) score += (n % 2 === 0) ? 4 : -4;
+        if (/LADO\s+IMPAR/.test(c)) score += (n % 2 === 1) ? 4 : -4;
+        return score;
+    };
+
+    const buscarCEPPorEndereco = async () => {
+        if (!uf || !mun || !logradouro) return [];
+
+        const ruaBase = String(xLgrXML || '')
+            .split(/,|\b(?:Nº|NO|NUM|NUMERO|AP|APT|APTO|BLOCO|LOTE|QUADRA|KM)\b/i)[0]
+            .replace(/[-–—]/g, ' ')
+            .trim();
+        const ruaSemPrefixo = ruaBase
+            .replace(/^(RUA|R\.?|AVENIDA|AV\.?|ALAMEDA|AL\.?|PRACA|PCA|TRAVESSA|TV\.?|RODOVIA|ROD\.?)\s+/i, '')
+            .trim();
+
+        const tentativas = [...new Set([ruaSemPrefixo, ruaBase].filter(v => v && v.length >= 3))];
+        for (const rua of tentativas) {
+            try {
+                const url = `https://viacep.com.br/ws/${encodeURIComponent(ufXML.trim())}/${encodeURIComponent(xMunXML.trim())}/${encodeURIComponent(rua)}/json/`;
+                const r = await fetchComTimeout(url);
+                if (!r.ok) continue;
+                const data = await r.json();
+                if (Array.isArray(data) && data.length) return data.map(d => normalizarRegistro(d, 'ViaCEP'));
+            } catch (e) {
+                log(`Busca reversa ViaCEP indisponível para ${tipo}: ${e.message}`);
+            }
+        }
+        return [];
+    };
+
+    const escolherMelhorEndereco = (lista) => {
+        if (!Array.isArray(lista) || !lista.length) return null;
+        const avaliados = lista.map(d => {
+            let score = 0;
+            if (d.uf && uf && d.uf === uf) score += 10;
+            if (d.municipio && mun && d.municipio === mun) score += 10;
+
+            const sim = similaridadeLogradouro(logradouro, d.logradouro);
+            if (sim !== null) score += Math.round(sim * 12);
+
+            if (!bairroEhPlaceholder(xBairroXML) && d.bairro) {
+                if (bairro === d.bairro) score += 6;
+                else if (bairro.includes(d.bairro) || d.bairro.includes(bairro)) score += 3;
             }
 
-            // 2ª Tentativa: Fallback com o nome completo
-            if (resultados.length === 0 && ruaPura.length >= 3 && ruaPura !== ruaSemPrefixo) {
-                resultados = await buscarPorEndereco(ruaPura);
+            score += pontuarFaixaNumero(d.complemento, numero);
+            return { d, score };
+        }).sort((a,b) => b.score - a.score);
+
+        if (avaliados.length > 1 && avaliados[0].score === avaliados[1].score) return null;
+        return avaliados[0]?.d || null;
+    };
+
+    // ============================================================
+    // ETAPA 2 — CEP VÁLIDO: CONFIRMAR UF/MUNICÍPIO/LOGRADOURO
+    // ============================================================
+    if (cepLimpo.length === 8) {
+        const consulta = await consultarCEPDireto(cepLimpo);
+
+        if (consulta.status === 'inexistente_confirmado') {
+            adicionar({
+                erro: 'CEP_INEXISTENTE_CONFIRMADO',
+                mensagem: `CEP ${cepLimpo} do ${tipo} não foi encontrado em dois provedores independentes de CEP.`,
+                classificacao: 'erro_endereco_confirmado',
+                campos: ['CEP']
+            });
+        } else if (consulta.status === 'nao_localizado') {
+            adicionar({
+                erro: 'CEP_NAO_LOCALIZADO',
+                mensagem: `CEP ${cepLimpo} do ${tipo} não foi localizado em pelo menos uma base externa. Como não houve confirmação suficiente por dois provedores, este ponto é exibido apenas como alerta.`,
+                tipoMsg: 'warning',
+                classificacao: 'alerta_fiscal',
+                campos: ['CEP']
+            });
+        } else if (consulta.status === 'ok' && consulta.dado) {
+            const d = consulta.dado;
+            const enderecoRef = `${d.logradouro || '(logradouro não detalhado)'}, ${d.bairro || ''}, ${d.municipio || ''}-${d.uf || ''}, CEP ${d.cep}`;
+
+            if (d.uf && uf && d.uf !== uf) {
+                adicionar({
+                    erro: 'CEP_UF_DIVERGENTE',
+                    mensagem: `CEP ${cepLimpo} pertence à UF ${d.uf}, mas o XML informa UF ${uf}. Referência (${d.origem}): ${enderecoRef}.`,
+                    classificacao: 'erro_endereco_confirmado',
+                    campos: ['CEP','UF']
+                });
             }
 
-            // PROCESSAMENTO LOCAL DO RESULTADO
-            if (resultados.length > 0) {
-                let itemSelecionado = resultados[0];
-
-                // MOTOR LOCAL: Se o ViaCEP trouxe múltiplos CEPs, cruza com o Bairro do XML
-                const bairroXMLNorm = norm(xBairroXML);
-                if (bairroXMLNorm && resultados.length > 1) {
-                    const matchBairro = resultados.find(r => {
-                        const bairroAPI = norm(r.bairro);
-                        return bairroAPI === bairroXMLNorm || 
-                               bairroAPI.includes(bairroXMLNorm) || 
-                               bairroXMLNorm.includes(bairroAPI);
-                    });
-
-                    if (matchBairro) {
-                        itemSelecionado = matchBairro;
-                    }
-                }
-
-                // Monta o endereço formatado usando também o parâmetro 'nro' (se fornecido)
-                const numTexto = nro ? `, nº ${nro}` : '';
-                const enderecoCorreto = `${itemSelecionado.logradouro}${numTexto}${itemSelecionado.bairro ? ', ' + itemSelecionado.bairro : ''}${itemSelecionado.localidade ? ', ' + itemSelecionado.localidade : ''} - ${itemSelecionado.uf}, CEP: ${itemSelecionado.cep}`;
-                const cepSugerido = itemSelecionado.cep;
-                
-                if (cepValido) {
-                    erros.push({
-                        erro: 'CEP Inexistente ou Incorreto',
-                        mensagem: `O CEP informado (${cep}) não existe ou não corresponde ao endereço. CEP sugerido para o bairro: <strong>${cepSugerido}</strong>. Endereço completo: <h4>${enderecoCorreto}</h4>`,
-                        item: null
-                    });
-                } else {
-                    erros.push({
-                        erro: 'CEP em Branco ou Inválido',
-                        mensagem: `CEP não informado ou inválido ("${cep || ''}"). CEP sugerido para o bairro: <strong>${cepSugerido}</strong>. Endereço completo: <h4>${enderecoCorreto}</h4>`,
-                        item: null
-                    });
-                }
-            } else {
-                if (cepValido) {
-                    erros.push({
-                        erro: 'Rejeição: CEP Inexistente',
-                        mensagem: `O CEP ${cep} informado no ${tipo} não existe na base dos Correios e não foi possível localizar um CEP automático para "${xLgrXML}, ${xMunXML} - ${ufXML}".`,
-                        item: null
-                    });
-                } else {
-                    erros.push({
-                        erro: 'Endereço Não Localizado',
-                        mensagem: `CEP inválido ("${cep || 'vazio'}") e não foi possível encontrar  um CEP  correspondente para "${xLgrXML}, ${xMunXML}, N°${nro} - ${ufXML}".`,
-                        item: null
-                    });
-                }
+            if (d.municipio && mun && d.municipio !== mun) {
+                adicionar({
+                    erro: 'CEP_MUNICIPIO_DIVERGENTE',
+                    mensagem: `CEP ${cepLimpo} pertence ao município ${d.municipio}, mas o XML informa ${xMunXML}. Referência (${d.origem}): ${enderecoRef}.`,
+                    classificacao: 'erro_endereco_confirmado',
+                    campos: ['CEP','xMun']
+                });
             }
-        } else if (cepValido) {
-            erros.push({
-                erro: 'Rejeição: CEP Inexistente',
-                mensagem: `O CEP ${cep} informado no ${tipo} não existe na base dos Correios.`,
-                item: null
+
+            if (d.ibge && cMunLimpo.length === 7 && d.ibge !== cMunLimpo) {
+                adicionar({
+                    erro: 'CEP_CMUN_DIVERGENTE',
+                    mensagem: `CEP ${cepLimpo} está associado ao município IBGE ${d.ibge}, mas o XML informa cMun ${cMunLimpo}.`,
+                    classificacao: 'erro_endereco_confirmado',
+                    campos: ['CEP','cMun']
+                });
+            }
+
+            const sim = similaridadeLogradouro(logradouro, d.logradouro);
+            if (sim !== null && sim < 0.34) {
+                adicionar({
+                    erro: 'ALERTA_CEP_LOGRADOURO_DIVERGENTE',
+                    mensagem: `O CEP ${cepLimpo} foi localizado, porém o logradouro do XML ("${xLgrXML}") diverge do logradouro retornado por ${d.origem} ("${d.logradouro}"). Validar cadastro antes de alterar, pois alguns CEPs abrangem trechos ou unidades específicas.`,
+                    tipoMsg: 'warning',
+                    classificacao: 'alerta_fiscal',
+                    campos: ['CEP','xLgr']
+                });
+            }
+        }
+    }
+
+    // ============================================================
+    // ETAPA 3 — CEP INVÁLIDO/INEXISTENTE: SUGERIR O CORRETO PELO ENDEREÇO
+    // ============================================================
+    if (cepLimpo.length !== 8) {
+        const resultados = await buscarCEPPorEndereco();
+        const melhor = escolherMelhorEndereco(resultados);
+        if (melhor && melhor.cep) {
+            adicionar({
+                erro: 'CEP_CORRECAO_SUGERIDA',
+                mensagem: `Endereço do ${tipo} localizado. CEP informado: "${cep || ''}". CEP sugerido para ${xLgrXML}${nro ? ', nº ' + nro : ''}, ${xMunXML}-${ufXML}: <strong>${melhor.cep.replace(/^(\d{5})(\d{3})$/, '$1-$2')}</strong>${melhor.complemento ? ` (${melhor.complemento})` : ''}.`,
+                tipoMsg: 'warning',
+                classificacao: 'alerta_fiscal',
+                campos: ['CEP','xLgr','nro']
             });
         }
-        
-    } catch (error) {
-        if (typeof log === 'function') {
-            log(`Erro ao consultar ViaCEP para ${tipo}: ${error.message}`, 'error');
-        } else {
-            console.error(`Erro ao consultar ViaCEP para ${tipo}:`, error);
-        }
     }
-    
+
     return erros;
 }
-        
+
         /**
          * Executa todas as novas validações
          * @param {Document} xmlDoc - Documento XML parseado
@@ -4344,9 +4480,21 @@ async function validarCEP(cep, tipo, ufXML, xMunXML, xLgrXML, xBairroXML, nro) {
             const errosTotais = validarTotaisICMSProd(xmlDoc, NS_NFE);
             todosErros.push(...errosTotais);
             
-            // Valida CEP do destinatário (se existir)
+            // Validação robusta de endereço/CEP: primeiro regras locais determinísticas,
+            // depois consulta externa com fallback. Falha de internet nunca apaga um erro local.
+            if (dados.emit) {
+                const errosCEPEmit = await validarCEP(
+                    dados.emit.CEP, 'emitente', dados.emit.UF, dados.emit.cMun,
+                    dados.emit.xMun, dados.emit.xLgr, dados.emit.xBairro, dados.emit.nro
+                );
+                todosErros.push(...errosCEPEmit);
+            }
+
             if (dados.dest) {
-                const errosCEPDest = await validarCEP(dados.dest.CEP, 'destinatario', dados.dest.UF, dados.dest.xMun, dados.dest.xLgr, dados.dest.xBairro, dados.dest.nro);
+                const errosCEPDest = await validarCEP(
+                    dados.dest.CEP, 'destinatario', dados.dest.UF, dados.dest.cMun,
+                    dados.dest.xMun, dados.dest.xLgr, dados.dest.xBairro, dados.dest.nro
+                );
                 todosErros.push(...errosCEPDest);
             }
             
@@ -4628,7 +4776,21 @@ async function validarCEP(cep, tipo, ufXML, xMunXML, xLgrXML, xBairroXML, nro) {
         const ERROS_ESTRUTURAIS_CONFIRMADOS = new Set([
             'CBENEF_TAMANHO_INVALIDO',
             'ERRO_NCM_TAMANHO',
-            'NCM Inválido'
+            'NCM Inválido',
+            'CEP_TAMANHO_INVALIDO',
+            'UF_ENDERECO_INVALIDA',
+            'CMUN_TAMANHO_INVALIDO',
+            'UF_ENDERECO_AUSENTE',
+            'MUNICIPIO_ENDERECO_AUSENTE',
+            'LOGRADOURO_ENDERECO_AUSENTE'
+        ]);
+
+        const ERROS_ENDERECO_CONFIRMADOS = new Set([
+            'CMUN_UF_INCOMPATIVEL',
+            'CEP_INEXISTENTE_CONFIRMADO',
+            'CEP_UF_DIVERGENTE',
+            'CEP_MUNICIPIO_DIVERGENTE',
+            'CEP_CMUN_DIVERGENTE'
         ]);
 
         function normalizarDiagnosticoFiscal(msg) {
@@ -4656,6 +4818,15 @@ async function validarCEP(cep, tipo, ufXML, xMunXML, xLgrXML, xBairroXML, nro) {
                 return msg;
             }
 
+            // Erro de endereço confirmado por regra determinística ou cruzamento forte.
+            if (ERROS_ENDERECO_CONFIRMADOS.has(nome)) {
+                if (codigo) msg.rejeicaoOriginal = codigo;
+                msg.rejeicao = '';
+                msg.tipo = 'error';
+                msg.classificacao = 'erro_endereco_confirmado';
+                return msg;
+            }
+
             // Se alguma regra interna carregou um número oficial sem ser um par
             // confirmado, remove o número e converte para alerta preventivo.
             if (codigo) {
@@ -4666,8 +4837,10 @@ async function validarCEP(cep, tipo, ufXML, xMunXML, xLgrXML, xBairroXML, nro) {
             if (msg.tipo === 'error') {
                 msg.tipo = 'warning';
                 msg.classificacao = 'alerta_fiscal';
-                if (!msg.desc?.startsWith('[Alerta preventivo')) {
-                    msg.desc = `[Alerta preventivo — não confirmado como rejeição SEFAZ] ${msg.desc || ''}`;
+                const textoBase = msg.desc || msg.mensagem || '';
+                if (!textoBase.startsWith('[Alerta preventivo')) {
+                    msg.desc = `[Alerta preventivo — não confirmado como rejeição SEFAZ] ${textoBase}`;
+                    if (msg.mensagem) msg.mensagem = msg.desc;
                 }
             } else if (!msg.classificacao) {
                 msg.classificacao = 'alerta_fiscal';
@@ -5802,13 +5975,14 @@ async function validarCEP(cep, tipo, ufXML, xMunXML, xLgrXML, xBairroXML, nro) {
                         
                         <!-- Renderizar erros das novas validações (telefone, CEP, chave de acesso, etc.) -->
                         ${dadosProcessados.novasValidacoes.length > 0 ? `
-                            <h3 style="margin-bottom:10px;">Erros Estruturais</h3>
+                            <h3 style="margin-bottom:10px;">Validações Estruturais e de Endereço</h3>
                             ${dadosProcessados.novasValidacoes.map(erro => `
-                                <div class="diagnostico error">
-                                    <h3>${erro.erro}</h3>
+                                <div class="diagnostico ${erro.tipo === 'warning' ? 'warning' : 'error'}">
+                                    <h3>${erro.classificacao === 'erro_schema' ? 'ERRO DE SCHEMA — ' : (erro.classificacao === 'erro_endereco_confirmado' ? 'ERRO DE ENDEREÇO — ' : '')}${erro.erro}</h3>
                                     <div class="grid">
-                                        <div class="campo"><span class="campo-label">Descrição</span><span>${erro.mensagem}</span></div>
+                                        <div class="campo"><span class="campo-label">Descrição</span><span>${erro.mensagem || erro.desc || ''}</span></div>
                                         ${erro.item ? `<div class="campo"><span class="campo-label">Item</span><span>${erro.item}</span></div>` : ''}
+                                        ${erro.campos?.length ? `<div class="campo"><span class="campo-label">Campos</span><span>${erro.campos.join(', ')}</span></div>` : ''}
                                     </div>
                                 </div>
                             `).join('')}
