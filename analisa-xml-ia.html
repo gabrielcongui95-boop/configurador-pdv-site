@@ -716,6 +716,8 @@
                 "Rejeição CEP Incorreto": () => `O CEP informado no endereço do emitente ou destinatário não existe na base dos Correios. Acesse a tela de cadastro da sua empresa ou do cliente e corrija o CEP para que o endereço seja validado e a nota possa ser emitida.`,
                 
                 "CEP Inválido": () => `O CEP informado no endereço é inválido. Acesse a tela de cadastro e corrija o CEP para que o endereço seja validado e a nota possa ser emitida.`,
+
+                "CEP_TAMANHO_INVALIDO": () => `Falha de Schema XML no campo CEP. O valor enviado não possui exatamente 8 dígitos numéricos. Corrija o CEP no cadastro do emitente/destinatário, gere novamente o XML e retransmita. Esta condição pode resultar na Rejeição 225.`,
                 
                 "Divergência de UF": () => `UF do endereço diverge. Acesse a tela de cadastro e confira a UF informada para o endereço.`,
                 
@@ -4101,7 +4103,9 @@ async function validarCEP(cep, tipo, ufXML, cMunXML, xMunXML, xLgrXML, xBairroXM
         .trim();
 
     const somenteDigitos = (v) => String(v || '').replace(/\D/g, '');
-    const cepLimpo = somenteDigitos(cep);
+    const cepOriginal = String(cep ?? '').trim();
+    const cepLimpo = somenteDigitos(cepOriginal);
+    const cepPadraoXMLValido = /^\d{8}$/.test(cepOriginal);
     const cMunLimpo = somenteDigitos(cMunXML);
     const uf = norm(ufXML);
     const mun = norm(xMunXML);
@@ -4117,14 +4121,27 @@ async function validarCEP(cep, tipo, ufXML, cMunXML, xMunXML, xLgrXML, xBairroXM
         MS:'50', MT:'51', GO:'52', DF:'53'
     };
 
-    const adicionar = ({erro, mensagem, tipoMsg='error', classificacao='erro_endereco_confirmado', campos=[]}) => {
+    const adicionar = ({
+        erro,
+        mensagem,
+        motivo = '',
+        correcao = '',
+        orientacao = '',
+        tipoMsg = 'error',
+        classificacao = 'erro_endereco_confirmado',
+        rejeicao = '',
+        campos = []
+    }) => {
         erros.push({
             tipo: tipoMsg,
             erro,
             mensagem,
             desc: mensagem.replace(/<[^>]*>/g, ''),
+            motivo,
+            correcao,
+            orientacao,
             classificacao,
-            rejeicao: '',
+            rejeicao,
             campos,
             item: null
         });
@@ -4133,12 +4150,24 @@ async function validarCEP(cep, tipo, ufXML, cMunXML, xMunXML, xLgrXML, xBairroXM
     // ============================================================
     // ETAPA 1 — VALIDAÇÃO LOCAL DETERMINÍSTICA (SEM INTERNET)
     // ============================================================
-    // No leiaute NF-e/NFC-e, quando CEP é informado ele é numérico com 8 posições.
-    if (cepLimpo && cepLimpo.length !== 8) {
+    // Schema NF-e/NFC-e: quando a tag <CEP> está presente, o CONTEÚDO
+    // deve obedecer exatamente ao pattern numérico de 8 posições.
+    //
+    // Exemplos:
+    //   01231001  -> válido
+    //   1226030   -> inválido (7 dígitos)
+    //   01231-001 -> inválido no XML (possui hífen)
+    //
+    // Este é um erro determinístico de XSD e pode resultar em Rejeição 225.
+    if (cepOriginal && !cepPadraoXMLValido) {
         adicionar({
             erro: 'CEP_TAMANHO_INVALIDO',
-            mensagem: `CEP do ${tipo} inválido: "${cep || ''}" possui ${cepLimpo.length} dígito(s). Quando informado no XML, o CEP deve possuir exatamente 8 dígitos, preservando zeros à esquerda.`,
-            classificacao: 'erro_schema',
+            mensagem: `Schema XML: CEP do ${tipo} inválido. O valor "${cepOriginal}" não atende ao pattern do schema da NF-e/NFC-e. O campo <CEP> deve conter exatamente 8 dígitos numéricos.`,
+            motivo: `O elemento CEP recebeu "${cepOriginal}". O schema exige 8 posições numéricas; o valor informado possui ${cepLimpo.length} dígito(s) numérico(s).`,
+            correcao: 'Corrija o CEP no cadastro e gere novamente o XML. Não complete automaticamente com zero à esquerda sem confirmar o CEP correto do endereço.',
+            orientacao: 'Este caso é tratado como falha de Schema XML e pode gerar Rejeição 225 no autorizador/validador da SEFAZ.',
+            classificacao: 'rejeicao_sefaz_confirmada',
+            rejeicao: '225',
             campos: ['CEP']
         });
     }
@@ -4364,7 +4393,7 @@ async function validarCEP(cep, tipo, ufXML, cMunXML, xMunXML, xLgrXML, xBairroXM
     // ============================================================
     // ETAPA 2 — CEP VÁLIDO: CONFIRMAR UF/MUNICÍPIO/LOGRADOURO
     // ============================================================
-    if (cepLimpo.length === 8) {
+    if (cepPadraoXMLValido) {
         const consulta = await consultarCEPDireto(cepLimpo);
 
         if (consulta.status === 'inexistente_confirmado') {
@@ -4429,7 +4458,7 @@ async function validarCEP(cep, tipo, ufXML, cMunXML, xMunXML, xLgrXML, xBairroXM
     // ============================================================
     // ETAPA 3 — CEP INVÁLIDO/INEXISTENTE: SUGERIR O CORRETO PELO ENDEREÇO
     // ============================================================
-    if (cepLimpo.length !== 8) {
+    if (cepOriginal && !cepPadraoXMLValido) {
         const resultados = await buscarCEPPorEndereco();
         const melhor = escolherMelhorEndereco(resultados);
         if (melhor && melhor.cep) {
@@ -4764,6 +4793,10 @@ async function validarCEP(cep, tipo, ufXML, cMunXML, xMunXML, xLgrXML, xBairroXM
         // MODO ESTRITO: EVITAR FALSAS REJEIÇÕES
         // ============================================================
         const REJEICOES_SEFAZ_CONFIRMADAS = {
+            // 225 é genérica para falha de Schema XML. Aqui só preservamos
+            // a associação quando a condição local é determinística e
+            // reproduz exatamente a violação do XSD do campo CEP.
+            '225': new Set(['CEP_TAMANHO_INVALIDO']),
             '602': new Set(['Rejeição 602 - Total de PIS divergente']),
             '603': new Set(['Rejeição 603 - Total de COFINS divergente']),
             '382': new Set(['CFOP incompatível com CST (NFC-e)']),
@@ -4900,7 +4933,6 @@ async function validarCEP(cep, tipo, ufXML, cMunXML, xMunXML, xLgrXML, xBairroXM
                 }));
                 itensProcessados = await Promise.all(itensProcessadosPromessas);
                 totaisValidacao = [...totaisValidacao, ...validarTotaisPISCOFINS(dados)]; // Adiciona os outros totais
-                novasValidacoes = [...novasValidacoes, ...(await executarNovasValidacoes(xmlDoc, NS_NFE, dados))];
             } else {
                 // Se houver erros de validação estrita, ainda assim processamos os itens individualmente
                 // para capturar mensagens específicas (idItem + sugestão contábil por item)
@@ -4910,6 +4942,14 @@ async function validarCEP(cep, tipo, ufXML, cMunXML, xMunXML, xLgrXML, xBairroXM
                 itensProcessados = await Promise.all(itensProcessadosPromessas);
                 totaisValidacao = [...totaisValidacao, ...validarTotaisPISCOFINS(dados)];
             }
+
+            // Validações estruturais/endereço/CEP devem SEMPRE rodar,
+            // mesmo quando já existe erro fiscal estrito em PIS/COFINS.
+            // Um erro fiscal nunca pode esconder uma falha de schema.
+            novasValidacoes = [
+                ...novasValidacoes,
+                ...(await executarNovasValidacoes(xmlDoc, NS_NFE, dados))
+            ];
 
             // MODO ESTRITO: antes de exibir qualquer diagnóstico,
             // reclassifica regras heurísticas para ALERTA e mantém como REJEIÇÃO
@@ -5402,6 +5442,48 @@ async function validarCEP(cep, tipo, ufXML, cMunXML, xMunXML, xLgrXML, xBairroXM
                 `;
             }
             
+            // ============================================================
+            // VALIDAÇÕES ESTRUTURAIS / ENDEREÇO / CEP
+            // ============================================================
+            if (novasValidacoes.length > 0) {
+                html += `
+                    <div class="diagnostic-item ${novasValidacoes.some(m => m.tipo === 'error') ? 'error' : 'warning'}">
+                        <div class="diagnostic-header">
+                            <div class="diagnostic-title">🏠 Schema XML / Endereço / CEP</div>
+                        </div>
+                        <div style="margin-top:12px;">
+                            ${novasValidacoes.map(msg => {
+                                const tipo = msg.tipo || 'warning';
+                                const cor = tipo === 'error' ? 'var(--error)' : 'var(--warning)';
+                                const badgeClasse = tipo === 'error' ? 'badge-error' : 'badge-warning';
+                                const badgeTxt = msg.rejeicao
+                                    ? `REJEIÇÃO ${msg.rejeicao}`
+                                    : (msg.classificacao === 'erro_schema'
+                                        ? 'ERRO DE SCHEMA'
+                                        : (msg.classificacao === 'erro_endereco_confirmado'
+                                            ? 'ERRO DE ENDEREÇO'
+                                            : 'ALERTA'));
+                                return `
+                                    <div style="padding:12px;background:var(--bg);border-left:4px solid ${cor};border-radius:0 var(--radius) var(--radius) 0;margin-bottom:10px;">
+                                        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+                                            <strong style="color:${cor};">${msg.erro || 'Validação de endereço'}</strong>
+                                            <span class="badge ${badgeClasse}" style="font-size:.8rem;">${badgeTxt}</span>
+                                        </div>
+                                        <div style="margin-bottom:8px;line-height:1.7;">
+                                            <strong>Descrição:</strong> ${msg.mensagem || msg.desc || ''}
+                                        </div>
+                                        ${msg.motivo ? `<div style="margin-bottom:8px;line-height:1.7;"><strong>Motivo:</strong> ${msg.motivo}</div>` : ''}
+                                        ${msg.correcao ? `<div style="margin-bottom:8px;line-height:1.7;"><strong>Como Corrigir:</strong> ${msg.correcao}</div>` : ''}
+                                        ${msg.orientacao ? `<div style="margin-bottom:8px;line-height:1.7;"><strong>Orientação:</strong> ${msg.orientacao}</div>` : ''}
+                                        ${msg.campos?.length ? `<div style="line-height:1.7;"><strong>Campos:</strong> ${msg.campos.join(', ')}</div>` : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
             // Renderizar VALIDAÇÃO ESTRITA (Regra de Corte Principal) - Primeiro, pois é a mais importante
             if (totaisFiscaisEstritosComProblema.length > 0) {
                 const qualTipo = totaisFiscaisEstritosComProblema.some(m => m.tipo === 'error') ? 'error' : 'warning';
@@ -5981,6 +6063,9 @@ async function validarCEP(cep, tipo, ufXML, cMunXML, xMunXML, xLgrXML, xBairroXM
                                     <h3>${erro.classificacao === 'erro_schema' ? 'ERRO DE SCHEMA — ' : (erro.classificacao === 'erro_endereco_confirmado' ? 'ERRO DE ENDEREÇO — ' : '')}${erro.erro}</h3>
                                     <div class="grid">
                                         <div class="campo"><span class="campo-label">Descrição</span><span>${erro.mensagem || erro.desc || ''}</span></div>
+                                        ${erro.rejeicao ? `<div class="campo"><span class="campo-label">Rejeição SEFAZ</span><span>${erro.rejeicao}</span></div>` : ''}
+                                        ${erro.motivo ? `<div class="campo"><span class="campo-label">Motivo</span><span>${erro.motivo}</span></div>` : ''}
+                                        ${erro.correcao ? `<div class="campo"><span class="campo-label">Como Corrigir</span><span>${erro.correcao}</span></div>` : ''}
                                         ${erro.item ? `<div class="campo"><span class="campo-label">Item</span><span>${erro.item}</span></div>` : ''}
                                         ${erro.campos?.length ? `<div class="campo"><span class="campo-label">Campos</span><span>${erro.campos.join(', ')}</span></div>` : ''}
                                     </div>
