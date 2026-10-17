@@ -494,13 +494,12 @@
                 <div class="task-list-wrapper open">
                     <div class="task-list">
                         <div class="task-item">
-                            <h5>1° Exportação de XML de NFC-e</h5>
-                            <p>Agora você pode recuperar os XMLs por período, intervalo de notas ou uma lista em TXT, com notas em sequência ou avulsas. Também é possível escolher a série.</p>
-                            <p><strong>Consulta ao banco:</strong> após validar a senha do MySQL local, o programa executa uma consulta <code>SELECT</code> no banco <code>ecleticavendas</code>, na tabela <code>corpo_saida_nfce</code>. A recuperação apenas consulta os registros, sem alterar os dados da tabela.</p>
-                            <p><strong>Filtros utilizados:</strong> o período é consultado na coluna <code>data_emissao</code>, incluindo todo o dia final. O intervalo de notas usa <code>num_nota</code> com <code>BETWEEN</code>; a lista TXT usa essa mesma coluna com <code>IN</code>, buscando somente os números informados. A coluna <code>serie</code> permite limitar a busca à série escolhida ou consultar todas. Por padrão, é sugerida a série da emissão mais recente.</p>
-                            <p><strong>XML e nome do arquivo:</strong> o conteúdo exportado vem da coluna <code>xml_assinado</code>. A chave é lida em <code>chave_nfe</code> e conferida com o XML antes de salvar o arquivo com extensão <code>.xml</code>. O identificador <code>id_nota</code> é usado para identificar registros com falha na exportação.</p>
-                            <p><strong>Emitidos e cancelados:</strong> quando <code>xml_enviado_canc</code> está vazio ou nulo, o arquivo recebe o final <code>-nfce.xml</code> e vai para EMITIDOS. Quando essa coluna contém dados, o final é <code>-caneve.xml</code> e o arquivo vai para CANCELADOS. Em ambos os casos, o conteúdo exportado continua sendo <code>xml_assinado</code>.</p>
-                            <p><strong>Organização:</strong> os arquivos ficam na Área de Trabalho, dentro de “XML Recuperados” com o período das notas. Ao concluir, o programa informa quantos XMLs foram exportados, quantos eram duplicados e quais registros apresentaram falha.</p>
+                            <h5>1° Recuperação de XML de NFC-e</h5>
+                            <p><strong>Consulta:</strong> executa um <code>SELECT</code> no banco <code>ecleticavendas</code>, na tabela <code>corpo_saida_nfce</code>, sem alterar os registros. O endereço do banco é identificado automaticamente pelo arquivo de conexão do PDV, e a senha do MySQL é solicitada antes da recuperação.</p>
+                            <p><strong>Filtros:</strong> período pela coluna <code>data_emissao</code>, intervalo ou lista TXT pela coluna <code>num_nota</code> e série pela coluna <code>serie</code>.</p>
+                            <p><strong>Múltiplos CNPJs:</strong> consulta <code>configuracao_loja.cnpj</code> (Principal) e <code>config_nfce_adicional.cnpj</code> (Adicional). É possível exportar somente um CNPJ ou vários na mesma operação. Com nenhum ou ambos selecionados, a consulta mantém os demais filtros sem restringir o CNPJ.</p>
+                            <p><strong>Colunas utilizadas:</strong> <code>xml_retornado</code> para a venda, <code>xml_assinado</code> quando necessário para compor o documento completo, <code>xml_retornado_canc</code> para o cancelamento e <code>xml_enviado_canc</code> quando necessário para compor o evento. A identificação utiliza <code>chave_nfe</code>; as ocorrências são relacionadas pelo <code>id_nota</code>.</p>
+
                         </div>
                         <div class="task-item">
                             <h5>2° Programa migrado de Python para C#</h5>
@@ -517,6 +516,20 @@
                         <div class="task-item">
                             <h5>5° Nova tela para fixar IP</h5>
                             <p>A tela ficou mais objetiva e responsiva, com os campos de IP, gateway e DNS melhor organizados. O processo mostra cada etapa e, se não identificar conexão IPv4 em 25 segundos, restaura automaticamente o IP e o DNS para DHCP.</p>
+                        </div>
+                        <div class="task-item">
+                            <h5>6° Cupom Virtual 2 nos Utilitários</h5>
+                            <p>Adicionado o botão Cupom Virtual 2, com as opções Executar e Download. A ferramenta permite capturar impressões encaminhadas à impressora virtual e visualizar os documentos em HTML, facilitando testes e conferências.</p>
+                            <p><strong>Como usar:</strong> abra Utilitários → Cupom Virtual 2 → Executar. Na ferramenta, informe o nome e a porta, crie/ative a impressora virtual e selecione essa impressora no PDV para os testes. Mantenha a captura ativa e consulte os arquivos gerados na pasta de saída da ferramenta. A opção Download abre o link para obtenção manual.</p>
+                        </div>
+                        <div class="task-item">
+                            <h5>7° Config E-Garçom Pay nos Utilitários</h5>
+                            <p>Adicionado o botão Config E-Garçom Pay, com execução direta. A ferramenta reúne as configurações de conexão e funcionamento do aplicativo e gera um QR Code para aplicar essas configurações no E-Garçom Pay.</p>
+                            <p><strong>Como acessar:</strong> clique em Utilitários → Config E-Garçom Pay..</p>
+                        </div>
+                        <div class="task-item">
+                            <h5>8° Instalador do Totem Eclética</h5>
+                            <p>O botão Totem Eclética foi adicionado à aba Instaladores. Clique nele e escolha Executar para baixar e abrir o instalador, ou Download para abrir o link e obter o arquivo manualmente.</p>
                         </div>
                     </div>
                 </div>
