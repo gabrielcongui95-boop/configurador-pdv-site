@@ -342,12 +342,12 @@
         .task-item p {
             font-size: 0.92rem;
             color: var(--text-soft);
-            line-height: 0.9;
-            word-break: break-word; /* Correção para impedir corte de linha */
+            line-height: 1.6;
+            word-break: break-word;
         }
 
-        .section-latest .task-item p {
-            line-height: 1.6;
+        .task-item p + p {
+            margin-top: 6px;
         }
 
         .task-item code {
@@ -473,7 +473,7 @@
             </div>
             <div class="hero-side">
                 <div class="hero-metric">
-                    <strong>v1.7.2</strong>
+                    <strong>v1.7.3</strong>
                     <span>Versão Atual </span>
                 </div>
             </div>
@@ -481,17 +481,71 @@
 
         <div class="content">
 
-            <!-- VERSÃO 1.7.2 (Expandida por padrão) -->
+            <!-- VERSÃO 1.7.3 (Expandida por padrão) -->
             <div class="section section-latest">
                 <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 25px; flex-wrap: wrap;">
-                    <h2>📋 Atualização - 14 de Outubro de 2026</h2>
-                    <span class="version-badge">v1.7.2</span>
+                    <h2>📋 Atualização - 11 de Dezembro de 2026</h2>
+                    <span class="version-badge">v1.7.3</span>
                     <button class="btn-toggle-list" type="button">
                         <span class="btn-toggle-text">Recolher</span>
                         <svg class="btn-toggle-icon" style="transform: rotate(180deg);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                 </div>
                 <div class="task-list-wrapper open">
+                    <div class="task-list">
+                        <div class="task-item">
+                            <h5>1° Nova função Remover Sistema (Acesso Administrativo)</h5>
+                            <p>Adicionado o botão <strong>Remover Sistema</strong> ao lado de <strong>Ações Rápidas</strong>, visível exclusivamente ao acessar o configurador com a senha administrativa.</p>
+                            <p>Ao confirmar, o processo rastreia e encerra programas com arquivos abertos na pasta do sistema e Apache, remove <code>C:\Apache24</code> permanentemente quando existir e renomeia <code>C:\Wineclt</code> para <code>C:\Old_Wineclt</code> preservando <code>ArquivosSistema</code> (<code>XmlVenda</code>, <code>XmlVenda2</code>, <code>NFe</code>, <code>NFCe</code> e <code>BackupBancos</code>) e <code>MySQL\data</code> (<code>ibdata1</code> e bancos existentes) somente quando houver bases de servidor, removendo a pasta <code>MySQL</code> caso exista apenas <code>ecleticacaixa</code>.</p>
+                        </div>
+                        <div class="task-item">
+                            <h5>2° Exportar e Importar Dump Master + Monitoramento de <code>ibdata1</code></h5>
+                            <p>Incluídos os botões <strong>Exportar Dump Master</strong> e <strong>Importar Dump Master</strong> na aba <strong>DUMP</strong>.</p>
+                            <p>Durante qualquer importação de DUMP, o modal agora monitora e exibe em tempo real o tamanho do arquivo <code>C:\Wineclt\MySQL\data\ibdata1</code>.</p>
+                        </div>
+                        <div class="task-item">
+                            <h5>3° CheckList de Impressoras</h5>
+                            <p>A tarefa ativa o compartilhamento de todas as impressoras instaladas no Windows e concede permissão total na aba Segurança para todos os grupos e usuários listados.</p>
+                        </div>
+                        <div class="task-item">
+                            <h5>4° Impressora VIRTUAL V1/V2 (Opcional)</h5>
+                            <p>Adicionada ao CheckList a tarefa opcional <strong>Impressora VIRTUAL V1/V2</strong>, que cria as portas <code>V1</code> e <code>V2</code>, cria ou sobrescreve a impressora <code>VIRTUAL</code> com pool de impressão ativo nas duas portas, compartilhamento habilitado e permissão total na aba Segurança.</p>
+                        </div>
+                        <div class="task-item">
+                            <h5>5° Rastreamento de Portas COM nos Utilitários</h5>
+                            <p>Adicionado o botão <strong>Portas COM</strong> na aba <strong>Utilitários</strong> para identificar as portas COM ativas com o nome real do equipamento conectado (como <code>EPSON</code>, <code>BEMATECH</code>, <code>ELGIN</code>, <code>DARUMA</code>, entre outros), o fabricante, a impressora vinculada no Windows e alertas caso alguma impressora aponte para uma porta COM antiga ou desconectada.</p>
+                        </div>
+                        <div class="task-item">
+                            <h5>6° Acesso rápido na busca de máquinas na rede</h5>
+                            <p>Na listagem de <strong>Buscar máquinas na rede</strong>, um duplo clique sobre o <strong>IP</strong> abre <code>\\IP</code> e um duplo clique sobre o nome da <strong>Máquina</strong> abre <code>\\hostname</code> diretamente no Explorador de Arquivos.</p>
+                        </div>
+                        <div class="task-item">
+                            <h5>7° Bloqueio de segunda instância</h5>
+                            <p>O configurador agora impede a abertura de uma segunda janela simultânea, exibindo um alerta para conferir no <code>Alt+Tab</code>.</p>
+                        </div>
+                        <div class="task-item">
+                            <h5>8° Melhoria na Recuperação de XML de NFC-e</h5>
+                            <p>Corrigida a localização da <strong>série</strong> durante a recuperação de XML de NFC-e. Além disso, quando houver <strong>múltiplos CNPJs</strong> selecionados, os arquivos passam a ser gerados em pastas separadas por CNPJ.</p>
+                        </div>
+                        <div class="task-item">
+                            <h5>9° Access Database Engine obrigatório no CheckList</h5>
+                            <p>Adicionada ao CheckList a instalação automática e obrigatória do <strong>Microsoft Access Database Engine</strong>, assim previnindo futuros erros nas importações de planilhas de alíquotas no sistema.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VERSÃO 1.7.2 (Recolhida por padrão) -->
+            <div class="section">
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 25px; flex-wrap: wrap;">
+                    <h2>📋 Atualização - 14 de Outubro de 2026</h2>
+                    <span class="version-badge">v1.7.2</span>
+                    <button class="btn-toggle-list" type="button">
+                        <span class="btn-toggle-text">Expandir</span>
+                        <svg class="btn-toggle-icon" style="transform: rotate(0deg);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                </div>
+                <div class="task-list-wrapper">
                     <div class="task-list">
                         <div class="task-item">
                             <h5>1° Recuperação de XML de NFC-e</h5>
@@ -564,14 +618,14 @@
                 </div>
             </div>
 
-            <!-- VERSÃO 1.6.8 (Expandida por Padrão) -->
+            <!-- VERSÃO 1.6.8 (Recolhida por Padrão) -->
             <div class="section">
                 <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 25px; flex-wrap: wrap;">
                     <h2>📋 Atualização - 30 de Junho de 2026 </h2>
                     <span class="version-badge">v1.6.8</span>
                     <button class="btn-toggle-list" type="button">
                         <span class="btn-toggle-text">Expandir</span>
-                        <svg class="btn-toggle-icon" style="transform: rotate(180deg);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <svg class="btn-toggle-icon" style="transform: rotate(0deg);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                 </div>
                 
