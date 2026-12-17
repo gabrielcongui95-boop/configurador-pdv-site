@@ -617,7 +617,7 @@
 
             <div class="section-accordion" id="acc-utilitarios">
                 <button class="accordion-trigger" aria-expanded="false">
-                    <span class="accordion-title">🛠️ Utilitários & Diagnóstico Avançado</span>
+                    <span class="accordion-title">🛠️ Utilitários, Ações Rápidas & Diagnóstico</span>
                     <span class="accordion-icon-indicator">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </span>
@@ -639,83 +639,406 @@
     </div>
 
     <script>
-        // Banco de Dados Unificado divido por Módulos/Menus
+        // Banco de Dados Unificado dividido por Módulos/Menus (mapeado direto do código-fonte C# v1.7.3)
         const bancoDadosFuncoes = {
-            checklist: [
-                { "label": "Criar User Eclética (Opcional)", "desc": "Cria o usuário padrão ECLETICA com a senha ecletica3367", "category": "Acessos" },
-                { "label": "User Eclética Win Server Pass: Srv@9281!Tech", "desc": "Cria o usuário ECLETICA com senha Srv@9281!Tech ", "category": "Acessos" },
-                { "label": "UAC: Nível Mínimo", "desc": "Diminui o Controle de Conta de Usuário (UAC).", "category": "Segurança" },
-                { "label": "Desativar Windows Firewall", "desc": "Desativa o Firewall Windows 10 e 11 (Pro/Home).", "category": "Firewall" },
-                { "label": "Compartilhamento ArquivosSistema (Pós instalação)", "desc": "Ativa o compartilhamento da pasta C:\\Wineclt\\ArquivosSistema na rede.", "category": "Rede" },
-                { "label": "Compartilhamento C:\\Wineclt (Pós instalação)", "desc": "Ativa o compartilhamento da pasta C:\\Wineclt na rede.", "category": "Rede" },
-                { "label": "Rede: Perfil Particular", "desc": "Altera o perfil da rede atual para Particular para facilitar descoberta.", "category": "Rede" },
-                { "label": "Rede: Ativar Compartilhamento", "desc": "Habilita as regras nativas de compartilhamento de arquivos.", "category": "Rede" },
-                { "label": "Criptografia 40/56 bits", "desc": "Reduz exigência de criptografia para compatibilidade com sistemas legados.", "category": "Segurança" },
-                { "label": "Ativar Compartilhamento com Senha", "desc": "Ativa a proteção por senha ajustando o nome da conta para o padrão em português.", "category": "Acessos" },
-                { "label": "Desativar Controle Inteligente de Aplicativos", "desc": "Desativa Controle Inteligente de Aplicativos (Função exclusiva para Windows 11).", "category": "Segurança" },
-                { "label": "Exclusão Defender: C:\\Wineclt", "desc": "Impede que o Windows Defender monitore a pasta principal do sistema.", "category": "Segurança" },
-                { "label": "Exclusão Defender: C:\\Wineclt\\ArquivosSistema", "desc": "Adiciona a ArquivosSistema à lista de exclusões do Windows Defender.", "category": "Segurança" },
-                { "label": "Configurador SSL/TLS", "desc": "Ativa SSL 3.0, TLS 1.1/1.2 e desativa validações de software para garantir comunicação com SEFAZ/TEF.", "category": "Segurança" },
-                { "label": "Portas PDV 8080 (TCP/UDP In/Out)", "desc": "Libera a porta 8080 (TCP/UDP) para Entrada e Saída.", "category": "Portas" },
-                { "label": "Portas Web 443/123 TCP/UDP In/Out (Opcional)", "desc": "Libera portas 443 e 123 (TCP/UDP) para Entrada e Saída.", "category": "Portas" },
-                { "label": "Liberar Sessões Nulas Rede (Opcional)", "desc": "Permite conexões de rede sem autenticação explícita em casos específicos.", "category": "Rede" },
-                { "label": "Descoberta de Rede (Firewall)", "desc": "Habilita a visibilidade do computador para outros dispositivos na rede.", "category": "Firewall" },
-                { "label": "Sincronizar Data/Hora (Opcional)", "desc": "Sincroniza DATA/HORA do sistema operacional.", "category": "Sistema" },
-                { "label": "Limpeza de Cache (Opcional)", "desc": "Limpa as pastas voláteis %temp%, TEMP e Prefetch.", "category": "Sistema" },
-                { "label": "Energia: Alta Performance (Opcional)", "desc": "Configura plano de Alto Desempenho energético do Windows.", "category": "Sistema" },
-                { "label": "USB: Impedir Suspensão Seletiva", "desc": "Impede que o Windows desligue as portas USB para economizar energia.", "category": "Sistema" },
-                { "label": "Desativar Inicialização Rápida", "desc": "Garante que o Windows desligue totalmente, evitando erros no serviço do MySQL.", "category": "Sistema" },
-                { "label": "Habilitar SMB 1.0 (Opcional)", "desc": "Habilita comunicação com dispositivos de rede antigos (impressoras e roteadores).", "category": "Rede" },
-                { "label": "Liberar Porta MySQL (3306)", "desc": "Abre a porta padrão do MySQL para que outras estações acessem o banco de dados.", "category": "Portas" },
-                { "label": "ERRO 709 (Windows 11)", "desc": "Corrige erro 709 do Windows 11 ajustando RPC de impressão via registro.", "category": "Sistema" },
-                { "label": "WMI_RESET", "desc": "Repara e recria o repositório WMI se estiver inconsistente.", "category": "Sistema" },
-                { "label": "CheckList_POS", "desc": "Ajustes de firewall, registro e compartilhamento para terminais POS.", "category": "Sistema" },
-                { "label": "Gerenciar Credenciais", "desc": "Abrir Gerenciador de Credenciais nativo do Windows.", "category": "Sistema" },
-                { "label": "Políticas de Senha (GPO)", "desc": "Orienta sobre quais opções alterar e abrir o Editor para Políticas de Senha local.", "category": "Sistema" },
-                { "label": ".NET Framework", "desc": "Abrir Recursos do Windows para configurar dependências .NET.", "category": "Sistema" },
-                { "label": "Pasta PRINTERS", "desc": "Abrir C:\\Windows\\System32\\spool\\PRINTERS.", "category": "Sistema" },
-                { "label": "Clear Spool", "desc": "Parar Spooler, limpar fila física e reiniciar serviço de impressão.", "category": "Sistema" }
+            "checklist": [
+                        {
+                                    "label": "Criar User Eclética",
+                                    "desc": "Cria o usuário padrão ECLETICA com a senha ecletica3367 (marcado por padrão no modo AUTO).",
+                                    "category": "Acessos"
+                        },
+                        {
+                                    "label": "User Eclética Win Server Pass: Srv@9281!Tech",
+                                    "desc": "Cria o usuário ECLETICA com senha forte Srv@9281!Tech para Windows Server.",
+                                    "category": "Acessos"
+                        },
+                        {
+                                    "label": "Ativar Compartilhamento com Senha",
+                                    "desc": "Ativa a proteção por senha identificando a conta Convidado/Guest pelo SID, independente do idioma do Windows.",
+                                    "category": "Acessos"
+                        },
+                        {
+                                    "label": "Compartilhamento ArquivosSistema (Pós instalação)",
+                                    "desc": "Ativa o compartilhamento da pasta C:\\Wineclt\\ArquivosSistema na rede.",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "Compartilhamento C:\\Wineclt (Pós instalação)",
+                                    "desc": "Ativa o compartilhamento da pasta C:\\Wineclt na rede.",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "Rede: Perfil Particular",
+                                    "desc": "Altera o perfil da rede atual para Particular para facilitar a descoberta.",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "Rede: Ativar Compartilhamento",
+                                    "desc": "Habilita as regras nativas de compartilhamento de arquivos e impressoras.",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "Liberar Sessões Nulas Rede (Opcional)",
+                                    "desc": "Permite conexões de rede sem autenticação explícita em casos específicos.",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "Habilitar SMB 1.0 (Opcional)",
+                                    "desc": "Habilita comunicação com dispositivos de rede antigos (impressoras e roteadores).",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "Portas PDV 8080 (TCP/UDP In/Out)",
+                                    "desc": "Libera a porta 8080 (TCP/UDP) para Entrada e Saída no Firewall.",
+                                    "category": "Portas"
+                        },
+                        {
+                                    "label": "Portas Web 443/123 TCP/UDP In/Out (Opcional)",
+                                    "desc": "Libera as portas 443 e 123 (TCP/UDP) para Entrada e Saída.",
+                                    "category": "Portas"
+                        },
+                        {
+                                    "label": "Liberar Porta MySQL (3306)",
+                                    "desc": "Abre a porta padrão do MySQL para que outras estações acessem o banco de dados.",
+                                    "category": "Portas"
+                        },
+                        {
+                                    "label": "Desativar Windows Firewall",
+                                    "desc": "Desativa o Firewall do Windows 10 e 11 (Pro/Home).",
+                                    "category": "Firewall"
+                        },
+                        {
+                                    "label": "Descoberta de Rede (Firewall)",
+                                    "desc": "Habilita a visibilidade do computador para outros dispositivos na rede.",
+                                    "category": "Firewall"
+                        },
+                        {
+                                    "label": "UAC: Nível Mínimo",
+                                    "desc": "Diminui o Controle de Conta de Usuário (UAC).",
+                                    "category": "Segurança"
+                        },
+                        {
+                                    "label": "Criptografia 40/56 bits",
+                                    "desc": "Reduz exigência de criptografia NTLM para compatibilidade com sistemas legados.",
+                                    "category": "Segurança"
+                        },
+                        {
+                                    "label": "Desativar Controle Inteligente de Aplicativos",
+                                    "desc": "Desativa o Controle Inteligente de Aplicativos (exclusivo para Windows 11).",
+                                    "category": "Segurança"
+                        },
+                        {
+                                    "label": "Exclusão Defender: C:\\Wineclt",
+                                    "desc": "Impede que o Windows Defender monitore a pasta principal do sistema.",
+                                    "category": "Segurança"
+                        },
+                        {
+                                    "label": "Exclusão Defender: C:\\Wineclt\\ArquivosSistema",
+                                    "desc": "Adiciona ArquivosSistema à lista de exclusões do Windows Defender.",
+                                    "category": "Segurança"
+                        },
+                        {
+                                    "label": "Configurador SSL/TLS",
+                                    "desc": "Aplica opções padrão de Internet (SSL 3.0, TLS 1.2, autenticação integrada, DOM e XMLHTTP).",
+                                    "category": "Segurança"
+                        },
+                        {
+                                    "label": "Sincronizar Data/Hora (Opcional)",
+                                    "desc": "Sincroniza data e hora do sistema operacional com o servidor NTP (a.ntp.br).",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Limpeza de Cache (Opcional)",
+                                    "desc": "Limpa apenas as pastas temporárias %temp%, TEMP e Prefetch.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Energia: Alta Performance (Opcional)",
+                                    "desc": "Configura o plano de Alto Desempenho energético do Windows.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "USB: Impedir Suspensão Seletiva",
+                                    "desc": "Impede que o Windows desligue as portas USB para economizar energia.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Desativar Inicialização Rápida",
+                                    "desc": "Garante que o Windows desligue totalmente, evitando falhas no serviço do MySQL.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "ERRO 709 (Windows 11)",
+                                    "desc": "Corrige o erro 709 do Windows 11 ajustando o protocolo RPC de impressão via registro.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "WMI_RESET",
+                                    "desc": "Verifica, repara e recria o repositório WMI caso esteja inconsistente.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "CheckList_POS",
+                                    "desc": "Aplica ajustes de firewall, registro e compartilhamento específicos para terminais POS.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "CheckList_PRE",
+                                    "desc": "Pré-configuração de firewall e registro para rede e compartilhamento.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "CheckList de Impressoras",
+                                    "desc": "Ativa o compartilhamento de todas as impressoras do Windows e concede permissão total na aba Segurança (Windows 10 e 11).",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Impressora VIRTUAL V1/V2 (Opcional)",
+                                    "desc": "Cria ou sobrescreve a impressora VIRTUAL com portas V1 e V2, pool de impressão ativo, compartilhamento e permissão total.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Access Database Engine (Obrigatório)",
+                                    "desc": "Instala silenciosamente o Microsoft Access Database Engine (incorporado em Base64), mantido ativo por padrão sem opção de desativação.",
+                                    "category": "Sistema"
+                        }
             ],
-            agendadores: [
-                { "label": "Sincronizador Loja", "desc": "Gerencia as tarefas recorrentes da operação local, mantendo a consistência dos dados do caixa.", "category": "Sistema" },
-                { "label": "Sincronizador Master", "desc": "Controla a comunicação e cargas de tabelas/produtos periódicas entre o servidor local e a central Master.", "category": "Rede" },
-                { "label": "Sincronizador BI / PedidosWeb", "desc": "Garante a persistência e a execução ininterrupta do monitor de delivery online e fluxo de BI.", "category": "Sistema" }
+            "agendadores": [
+                        {
+                                    "label": "Agendar Monitor Loja",
+                                    "desc": "Cria a tarefa agendada EcleticaMonitor_Loja para execução automática do EcleticaMonitorLoja.exe.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Agendar Monitor BI",
+                                    "desc": "Cria a tarefa agendada EcleticaBI para execução contínua do EcleticaBI.exe.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Agendar Monitor Master",
+                                    "desc": "Cria a tarefa agendada EcleticaMonitor_Master para sincronização via EcleticaMonitorMaster.exe.",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "Agendar Pedidos Web",
+                                    "desc": "Cria a tarefa agendada PedidosWebMonitor para manter o monitor de pedidos online ativo.",
+                                    "category": "Sistema"
+                        }
             ],
-            rede: [
-                { "label": "Descoberta de Adaptadores", "desc": "Varseamento via psutil das placas de rede físicas para listagem direta na interface.", "category": "Rede" },
-                { "label": "Fixação de IP Estático", "desc": "Aplica IP, Máscara, Gateway e DNS, se em 15 segundos não houver internet no IPV4, o IP é revertido para dinâmico.", "category": "Rede" },
-                { "label": "Mecanismo Antiqueda (Rollback)", "desc": "Thread ativa que testa o ping externo; se falhar por erro, reverte a placa para DHCP.", "category": "Segurança" },
-                { "label": "Compartilhamento entre SERVIDOR X ESTAÇÃO", "desc": "É possível por meio do nome da máquina e IP criar as credenciais do windows facilmente, solucionando diversos problemas de compartilhamento de pastas e equipamentos instalados localmente.", "category": "Segurança" }
+            "rede": [
+                        {
+                                    "label": "Fixar IP Estático (com Rollback)",
+                                    "desc": "Configura IP, Máscara, Gateway e DNS; se não detectar conexão IPv4 após a validação, reverte automaticamente para DHCP.",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "Credenciais de Rede (Servidor x Estação)",
+                                    "desc": "Cria ou remove credenciais do usuário ECLETICA por Nome da máquina e/ou IP, facilitando compartilhamentos de pastas e impressoras.",
+                                    "category": "Segurança"
+                        },
+                        {
+                                    "label": "Acesso Rápido via Explorador",
+                                    "desc": "Botões Explorador para abrir diretamente \\\\Nome ou \\\\IP da máquina no Explorador de Arquivos.",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "Buscar Máquinas na Rede",
+                                    "desc": "Varre o bloco /24 da rede local listando dispositivos com IP e Hostname; duplo clique no IP abre \\\\IP e no nome abre \\\\hostname.",
+                                    "category": "Rede"
+                        }
             ],
-            instaladores: [
-                { "label": "Gerenciador de Impressoras", "desc": "Utilitário para instalação, mapeamento e gerenciamento em lote de impressoras térmicas e de produção.", "category": "Sistema" },
-                { "label": "Setup Eclética PDV", "desc": "Instalador principal do sistema de Ponto de Venda (PDV) para automação de faturamento e caixas.", "category": "Sistema" },
-                { "label": "Pacote Full Eclética", "desc": "Instalador completo contendo o sistema PDV, arquivos base de configuração e dependências essenciais do ambiente.", "category": "Sistema" },
-                { "label": "Setup do Módulo Fiscal", "desc": "Instala e configura os componentes fiscais necessários para a comunicação e emissão de cupons.", "category": "Segurança" },
-                { "label": "Setup Engine MySQL", "desc": "Instalador automatizado do banco de dados relacional MySQL para armazenamento local das tabelas do sistema.", "category": "Sistema" },
-                { "label": "Setup Servidor Apache x64", "desc": "Instala o servidor web Apache de 64 bits.", "category": "Rede" },
-                { "label": "Setup Módulo NFC-e", "desc": "Instalador do motor de emissão de Nota Fiscal de Consumidor Eletrônica para vendas diretas ao balcão.", "category": "Segurança" },
-                { "label": "Setup Módulo NF-e", "desc": "Instalador do módulo de Nota Fiscal Eletrônica utilizado para emissão de notas de faturamento, devolução e transferências.", "category": "Segurança" },
-                { "label": "Atualizador NFC-e", "desc": "Aplica pacotes de atualização de esquemas XML, DLLs fiscais e correções de rejeição para o módulo NFC-e.", "category": "Sistema" },
-                { "label": "Atualizador NF-e", "desc": "Aplica as últimas correções e atualizações de layout estrutural exigidas pela SEFAZ para o módulo NF-e.", "category": "Sistema" },
-                { "label": "Atualizador do Apache", "desc": "Atualiza os arquivos binários, configurações de porta e patches de segurança do servidor web local Apache.", "category": "Rede" },
-                { "label": "Eclética BI (Business Intelligence)", "desc": "Instala o motor de extração e sincronização de dados analíticos para relatórios gerenciais na nuvem.", "category": "Sistema" },
-                { "label": "Acesso Remoto RustDesk", "desc": "Instalação silenciosa do cliente de suporte remoto seguro para manutenção e diagnósticos rápidos de suporte.", "category": "Acessos" },
-                { "label": "Microsoft .NET Framework 4.5", "desc": "Instalador do componente estrutural do Windows, pré-requisito obrigatório para execução das ferramentas fiscais.", "category": "Sistema" },
-                { "label": "Módulo Eclética Cloud", "desc": "Instala o serviço responsável por trafegar dados de retaguarda, monitoramento de pedidos web e vendas para o servidor em nuvem.", "category": "Rede" },
-                { "label": "Autenticador de Balança", "desc": "Instala os drivers e bibliotecas de comunicação serial/TCP para leitura direta de peso integrada ao PDV.", "category": "Sistema" }
+            "instaladores": [
+                        {
+                                    "label": "Setup Eclética",
+                                    "desc": "Baixa e executa o instalador principal do sistema Eclética PDV.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Setup Fiscal",
+                                    "desc": "Instala e configura os componentes fiscais necessários para emissão de documentos.",
+                                    "category": "Segurança"
+                        },
+                        {
+                                    "label": "Setup MySQL",
+                                    "desc": "Instalador do banco de dados relacional MySQL utilizado pelo sistema.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Setup Apache x64",
+                                    "desc": "Instala o servidor web Apache de 64 bits.",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "Setup NFCe",
+                                    "desc": "Instalador do módulo de Nota Fiscal de Consumidor Eletrônica (NFC-e).",
+                                    "category": "Segurança"
+                        },
+                        {
+                                    "label": "Setup NFe",
+                                    "desc": "Instalador do módulo de Nota Fiscal Eletrônica (NF-e).",
+                                    "category": "Segurança"
+                        },
+                        {
+                                    "label": "Eclética B.I.",
+                                    "desc": "Instala o módulo de Business Intelligence para extração e análise gerencial.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Framework-4.8.1",
+                                    "desc": "Instalador do Microsoft .NET Framework 4.8.1 exigido pelas aplicações do sistema.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Painel de Pedidos",
+                                    "desc": "Baixa e executa o instalador do Painel de Pedidos.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Central Delivery Win64",
+                                    "desc": "Instalador da Central Delivery para ambientes Windows 64 bits.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Central Delivery Win32",
+                                    "desc": "Instalador da Central Delivery para ambientes Windows 32 bits.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Totem Eclética",
+                                    "desc": "Baixa e executa o instalador do módulo Totem Eclética (ou fornece link direto para download).",
+                                    "category": "Sistema"
+                        }
             ],
-            mysql: [
-                { "label": "Importação de Backup (DUMP)", "desc": "Executa o comando que importa o DUMP dos bancos ecleticacaixa, ecleticavendas e ecleticaloja, desde que estejam na pasta raiz do sistema Wineclt.", "category": "Sistema" },
-                { "label": "Exportação de Backup (DUMP)", "desc": "Executa o comando que gera o arquivo DUMP dos bacos ecleticacaixa, ecleticavendas e ecleticaloja.", "category": "Sistema" },
-                { "label": "FLUSH HOSTS", "desc": "Comando que desbloqueia computadores/IPs que o MySQL bloqueou devido a muitas falhas de conexão, sem precisar reiniciar o banco de dados.", "category": "Sistema" }
+            "mysql": [
+                        {
+                                    "label": "Exportar e Importar Dump (Loja, Vendas, Caixa e Master)",
+                                    "desc": "Gera e importa arquivos .sql dos bancos ecleticaloja, ecleticavendas, ecleticacaixa e ecleticamaster em C:\\Wineclt, com monitoramento em tempo real de ibdata1 na importação.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "MySQL: FLUSH HOSTS",
+                                    "desc": "Desbloqueia estações e IPs bloqueados pelo MySQL por excesso de falhas de conexão sem reiniciar o serviço.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Exportar XML de NFC-e",
+                                    "desc": "Recupera XMLs de vendas e cancelamentos em ecleticavendas.corpo_saida_nfce com filtros por período, intervalo/lista TXT de notas, série e múltiplos CNPJs em pastas separadas.",
+                                    "category": "Segurança"
+                        }
             ],
-            utilitarios: [
-                { "label": "Limpeza Crítica do Spooler", "desc": "Derruba o serviço, remove arquivos de impressão (.SPL e .SHD) corrompidos e restabelece a fila.", "category": "Sistema" },
-                { "label": "Recompilação de Repositório WMI", "desc": "Para o winmgmt, remove repositórios danificados e força a leitura correta de licenças e hardware.", "category": "Segurança" },
-                { "label": "Limpar cache do sistema", "desc": "Executa de forma encadeada a limpeza da pastas temp, %temp% e prefetch.", "category": "sistema" }
+            "utilitarios": [
+                        {
+                                    "label": "Cred. do Windows",
+                                    "desc": "Abre o Gerenciador de Credenciais nativo do Windows.",
+                                    "category": "Acessos"
+                        },
+                        {
+                                    "label": "Políticas de Senha",
+                                    "desc": "Orienta sobre as diretivas de conta e abre o Editor de Política de Grupo Local (gpedit.msc).",
+                                    "category": "Segurança"
+                        },
+                        {
+                                    "label": "Senha em Branco / Expiração",
+                                    "desc": "Permite senha em branco, define tamanho mínimo 0, remove complexidade e ajusta expiração para 999 dias.",
+                                    "category": "Acessos"
+                        },
+                        {
+                                    "label": "Recursos do Windows",
+                                    "desc": "Abre optionalfeatures.exe para habilitar recursos como o .NET Framework.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Pasta PRINTERS",
+                                    "desc": "Abre diretamente a pasta C:\\Windows\\System32\\spool\\PRINTERS.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "ClearSpool",
+                                    "desc": "Para o Spooler de impressão, limpa os arquivos da fila e reinicia o serviço.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Portas COM",
+                                    "desc": "Rastreia portas COM ativas identificando o nome real do equipamento (EPSON, BEMATECH, ELGIN, DARUMA, etc.), fabricante, impressora vinculada e alertas de portas antigas.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Trocar porta Apache",
+                                    "desc": "Altera a porta de escuta do servidor web Apache (entre 1 e 65535).",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "Acessar FTP",
+                                    "desc": "Autentica e abre a pasta do FTP diretamente no Explorador de Arquivos.",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "ImportaBancoPorTabelas.exe",
+                                    "desc": "Exporta o utilitário incorporado diretamente para C:\\Wineclt\\ArquivosSistema.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Gerenciador de Impressoras",
+                                    "desc": "Download e execução do utilitário para configuração e gerenciamento de impressoras.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Autenticador de balança",
+                                    "desc": "Download e execução do utilitário de integração e comunicação de balanças.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Setup Crystal",
+                                    "desc": "Instalador do runtime Crystal Reports (CR13SP31MSI32).",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "EcleticaCloud_2.0.1",
+                                    "desc": "Instalador do módulo de integração em nuvem Eclética Cloud.",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "Atualizar AnyViewer",
+                                    "desc": "Remove a versão atual e instala silenciosamente a versão mais recente do AnyViewer.",
+                                    "category": "Acessos"
+                        },
+                        {
+                                    "label": "Cupom Virtual 2",
+                                    "desc": "Ferramenta para captura de impressões virtuais e visualização de cupons em HTML.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Config E-Garçom Pay",
+                                    "desc": "Ferramenta de configuração e geração de QR Code para o aplicativo E-Garçom Pay.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Ecletica Conect",
+                                    "desc": "Download e execução direta do Ecletica Conect.",
+                                    "category": "Rede"
+                        },
+                        {
+                                    "label": "Heidi SQL",
+                                    "desc": "Baixa e prepara automaticamente o HeidiSQL portátil dentro de C:\\Wineclt.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Ações Rápidas (Módulos e AssemblyCache)",
+                                    "desc": "Menu rápido para apagar __AssemblyCache e iniciar Monitores (Loja, Master, Pedidos Web, Dispositivos Móveis, Catraca), SysComm, ApacheMonitor e ConfigConexao.",
+                                    "category": "Sistema"
+                        },
+                        {
+                                    "label": "Remover Sistema (Acesso Administrativo)",
+                                    "desc": "Botão exclusivo para acesso administrativo: libera travas de arquivos, apaga C:\\Apache24 e renomeia C:\\Wineclt para C:\\Old_Wineclt preservando MySQL\\data e pastas essenciais de ArquivosSistema.",
+                                    "category": "Segurança"
+                        },
+                        {
+                                    "label": "Central de Drivers",
+                                    "desc": "Aba dedicada com download direto de drivers para impressoras Bematech, Epson, Elgin, Daruma, Sweda, Tanca e outras marcas.",
+                                    "category": "Sistema"
+                        }
             ]
-        };
+};
 
         // Mapeamento de Ícones SVG
         const iconesCategoria = {
